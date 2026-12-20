@@ -17,10 +17,16 @@ jobs:
           gradle-version: '8.7'
       - name: Unzip & Build
         run: |
-          unzip -o rsport-android-app.zip -d project
-          cd project/rsport-android-app
+          ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+          echo "Found zip: $ZIP_FILE"
+          test -n "$ZIP_FILE" || (echo "No zip file found in repo!" && ls -la && exit 1)
+          unzip -o "$ZIP_FILE" -d project
+          PROJ_DIR=$(dirname "$(find project -name "settings.gradle.kts" | head -n 1)")
+          echo "Project dir: $PROJ_DIR"
+          cd "$PROJ_DIR"
           gradle assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/app-debug.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: rsport-gnv-apk
-          path: project/rsport-android-app/app/build/outputs/apk/debug/app-debug.apk
+          path: app-debug.apk
